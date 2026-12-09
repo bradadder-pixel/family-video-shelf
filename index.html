@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Video Shelf</title>
+<meta name="claude:search" content="A family video app for kids that only plays videos a parent has approved. Kids pick their profile and choose from a shelf of big video thumbnails; parents use a PIN-locked dashboard to approve or block videos, channels and topics, set daily time limits and bedtimes, and see watch history. A PIN-locked grown-ups mode can search all of YouTube with its own block list.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Video Shelf">
+<meta name="theme-color" content="#2fa6ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7e8,#1b1530);--card:light-dark(#ffffff,#2a2246);--ink:light-dark(#231a3d,#f6efff);--soft:light-dark(#6d6488,#b9afd6);
+--sun:#ffb627;--berry:#ff4f79;--sky:#2fa6ff;--line:light-dark(#eadfca,#3d3363)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:14px;padding:0 18px;font-weight:700;cursor:pointer;background:var(--sky);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.warn{background:var(--berry)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink);width:100%}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.hide{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,40px)}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.small{font-size:14px;color:var(--soft)}
+/* profile picker */
+.who{min-height:100vh;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 120%,var(--sun) 0 30%,transparent 31%),var(--bg)}
+.who h1{font-size:clamp(36px,6vw,56px)}
+.kids{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin:32px 0}
+.kid{background:none;color:var(--ink);display:grid;gap:8px;justify-items:center;padding:8px;height:auto}
+.av{width:clamp(110px,18vw,150px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(48px,8vw,68px) "Baloo 2",sans-serif;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.15);transition:transform .15s}
+.kid:hover .av{transform:translateY(-4px)}
+.kid span{font:700 22px "Baloo 2",sans-serif}
+/* shelf */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:20px}
+.tile{background:var(--card);border-radius:20px;overflow:hidden;padding:0;height:auto;color:var(--ink);text-align:left;box-shadow:0 4px 0 var(--line)}
+.tile img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--line)}
+.tile b{display:block;padding:10px 14px 14px;font-size:17px;line-height:1.3}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:99px;padding:8px 16px;font-weight:700;border:2px solid var(--line)}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:20px;overflow:hidden}
+.player>*{position:absolute;inset:0;width:100%;height:100%}
+.over{position:fixed;inset:0;background:rgba(27,21,48,.92);color:#fff;display:grid;place-items:center;text-align:center;z-index:20;padding:24px}
+.over h2{font-size:clamp(32px,6vw,52px);margin-bottom:8px}
+.over .big{font-size:80px;line-height:1}
+.me{display:inline-flex;gap:8px;align-items:center;padding:0 14px 0 6px}.me i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 18px 'Baloo 2',sans-serif;font-style:normal}
+#sw .kid span{color:#fff}#sw .av{width:110px;font-size:48px}
+.empty{text-align:center;padding:60px 20px;color:var(--soft)}
+/* parent */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tabs button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{background:var(--card);border-radius:20px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1 1 220px;width:auto}
+.list{display:grid;gap:10px;margin-top:16px}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.item img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:13px;min-height:32px;padding:0 10px;border-radius:99px;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.chip.on{background:var(--sky);border-color:var(--sky);color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.pin{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.pin input{width:4em;text-align:center;font-size:28px;letter-spacing:8px;width:180px}
+.err{color:var(--berry);font-weight:700;min-height:1.5em}
+@media(max-width:600px){.item{grid-template-columns:64px minmax(0,1fr)}.item img{width:64px}.item .act{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.av{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- Profile picker -->
+<section id="vWho" class="who">
+  <div>
+    <img src="icon-192.png" alt="" width="96" height="96" style="border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.12)">
+    <h1>Who's watching?</h1>
+    <div class="kids" id="kidList"></div>
+    <button class="ghost" id="toParent">Parents</button>
+  </div>
+</section>
+
+<!-- Kid shelf -->
+<section id="vShelf" class="hide"><div class="wrap">
+  <div class="top">
+    <h1 id="shelfTitle" style="font-size:clamp(30px,5vw,44px)"></h1>
+    <div class="row"><span class="pill" id="timeLeft"></span><button class="ghost me" id="switchKid" aria-label="Switch profile"></button></div>
+  </div>
+  <div class="tabs hide" id="gMode"><button data-m="lib" class="on">Family library</button><button data-m="all">All of YouTube</button></div>
+  <p class="small hide" id="gNote"></p>
+  <p class="pill hide" id="aiNote" style="margin:0 0 16px"></p>
+  <input id="search" type="search" placeholder="Search my videos" aria-label="Search my videos" style="margin-bottom:20px;font-size:18px;min-height:52px;border-radius:99px;padding:0 20px">
+  <div class="grid" id="shelf"></div>
+</div></section>
+
+<!-- Player -->
+<section id="vPlay" class="hide"><div class="wrap">
+  <div class="top"><button class="ghost" id="backShelf">Back to my videos</button><div class="row"><span class="pill" id="timeLeft2"></span><button class="ghost me" id="switchKid2" aria-label="Switch profile"></button></div></div>
+  <div class="player"><div id="yt"></div></div>
+  <h2 id="playTitle" style="margin-top:14px;font-size:26px"></h2>
+  <p class="small" id="playChan"></p><button class="ghost hide" id="hideChan">Hide this channel from grown-ups mode</button>
+</div></section>
+
+<!-- Parent PIN -->
+<section id="vPin" class="hide who"><div>
+  <h1 id="pinTitle">Parents only</h1>
+  <p class="small" id="pinHint">Enter your 4-digit PIN.</p>
+  <form id="pinForm"><div class="pin"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"></div>
+  <p class="err" id="pinErr"></p>
+  <div class="row" style="justify-content:center"><button type="button" class="ghost" id="pinCancel">Cancel</button><button>Open</button></div></form>
+</div></section>
+
+<!-- Parent dashboard -->
+<section id="vParent" class="hide"><div class="wrap">
+  <div class="top"><h1 style="font-size:40px">Parent controls</h1><button id="lock">Lock and exit</button></div>
+  <div class="tabs" id="tabs">
+    <button data-t="videos" class="on">Approved videos</button><button data-t="kids">Kids and limits</button><button data-t="grown">Grown-ups mode</button><button data-t="history">Watch history</button><button data-t="settings">Settings</button>
+  </div>
+
+  <div data-p="videos">
+    <div class="panel">
+      <h2>Add a video</h2>
+      <p class="small">Paste a YouTube link. Only videos you add here can be watched.</p>
+      <form class="row" id="addVid"><input id="vidUrl" placeholder="https://www.youtube.com/watch?v=..." aria-label="Video link"><button>Add video</button></form>
+      <p class="err" id="vidErr"></p>
+    </div>
+    <div class="panel">
+      <h2>Add a whole channel</h2>
+      <p class="small" id="chanNote"></p>
+      <form class="row" id="addChan"><input id="chanIn" placeholder="@channelhandle" aria-label="Channel handle"><button>Add channel</button></form>
+      <p class="err" id="chanErr"></p>
+      <div class="list" id="chanList"></div>
+    </div>
+    <div class="panel" id="blockPanel">
+      <h2>Blocked videos and topics</h2>
+      <p class="small">Any video whose title contains one of these words or phrases is hidden everywhere, including videos from approved channels, search and autoplay.</p>
+      <p class="err" id="blockMsg" style="color:var(--sky)"></p>
+      <form class="row" id="blockForm"><input id="blockIn" placeholder="Words to block, separated by commas" aria-label="Words to block"><button class="warn">Block topics</button></form>
+      <div class="chips" id="blockWords" style="margin-top:12px"></div>
+      <p class="small" id="blockIds"></p>
+    </div>
+    <div class="panel"><h2>Approved videos</h2><p class="small">Tap a name to choose which kids can see each video.</p><div class="list" id="vidList"></div></div>
+  </div>
+
+  <div data-p="kids" class="hide">
+    <div class="panel">
+      <h2>Add a child</h2>
+      <form class="row" id="addKid"><input id="kidName" placeholder="Name" aria-label="Child name"><button>Add child</button></form>
+    </div>
+    <div id="kidEdit"></div>
+  </div>
+
+  <div data-p="grown" class="hide"><div class="panel">
+    <h2>Grown-ups mode</h2>
+    <p class="small">Tap Grown-ups on the "Who's watching?" screen and enter your PIN. Switch between your family library and all of YouTube. These filters apply to grown-ups mode only and are separate from the kids' lists.</p>
+    <div class="row" style="gap:24px;margin:12px 0"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="gAgeR" style="width:24px;min-height:24px"> Hide age-restricted videos and use YouTube SafeSearch</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="gAuto" style="width:24px;min-height:24px"> Autoplay</label></div>
+    <label for="gWordIn">Words and topics to hide</label>
+    <form class="row" id="gWordForm"><input id="gWordIn" placeholder="Words to hide, separated by commas"><button class="warn">Hide</button></form>
+    <div class="chips" id="gWords" style="margin-top:12px"></div>
+    <label>Hidden channels</label><div class="chips" id="gChans"></div><p class="small">To hide a channel, play one of its videos in grown-ups mode and tap "Hide this channel".</p>
+  </div></div>
+  <div data-p="history" class="hide"><div class="panel"><div class="row" style="justify-content:space-between"><h2>Watch history</h2><button class="ghost" id="clearHist">Clear history</button></div><div id="histOut" style="overflow-x:auto;margin-top:12px"></div></div></div>
+
+  <div data-p="settings" class="hide">
+    <div class="panel">
+      <h2>Change PIN</h2>
+      <form class="row" id="newPin"><input id="newPinIn" type="password" inputmode="numeric" placeholder="New 4 to 8 digit PIN" aria-label="New PIN"><button>Save PIN</button></form>
+      <p class="err" id="newPinMsg"></p>
+    </div>
+    <div class="panel">
+      <h2>YouTube API key (optional)</h2>
+      <p class="small">Only needed to add whole channels. Single videos work without it, but with a key the app also checks each video's YouTube "made for kids" and age-restriction labels. Create a free key in Google Cloud Console with "YouTube Data API v3" turned on.</p>
+      <form class="row" id="keyForm"><input id="keyIn" placeholder="AIza..." aria-label="API key"><button>Save key</button></form>
+    </div>
+    <div class="panel">
+      <h2>AI safety filter (optional)</h2>
+      <p class="small">Claude reads each video's title, channel, tags and description and hides anything it thinks isn't right for that child's age. Each video is checked once per age and remembered. Videos stay hidden until they pass. It needs your own Anthropic API key, which costs a small amount per video checked, and works best with the YouTube API key added above so it can read descriptions.</p>
+      <div class="row" style="gap:24px;margin:8px 0"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="aiOn" style="width:24px;min-height:24px"> Turn on for kids</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="aiGrown" style="width:24px;min-height:24px"> Also use in grown-ups mode</label></div>
+      <div class="cols"><div><label for="aiKeyIn">Anthropic API key</label><input id="aiKeyIn" type="password" placeholder="sk-ant-..." autocomplete="off"></div>
+      <div><label for="aiModel">Model</label><select id="aiModel"><option value="claude-opus-5-5">Most careful (Claude Opus 5.5)</option><option value="claude-haiku-5-5">Cheapest (Claude Haiku 5.5)</option></select></div></div>
+      <label for="aiNotes">Your own rules (optional)</label><input id="aiNotes" placeholder="For example: no gaming videos, no unboxing, no slime">
+      <div class="row" style="margin-top:12px"><button id="aiSave">Save AI settings</button><button class="ghost" id="aiClear">Re-check all videos</button></div>
+      <p class="err" id="aiMsg" style="color:var(--sky)"></p>
+    </div>
+    <div class="panel">
+      <h2>Backup</h2>
+      <p class="small">Everything is saved on this device only. API keys are left out of the backup. Copy the backup text to move your setup to another tablet.</p>
+      <div class="row"><button class="ghost" id="copyBk">Copy backup</button><button class="ghost" id="loadBk">Restore from text below</button></div>
+      <textarea id="bk" style="width:100%;min-height:100px;margin-top:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font:13px monospace"></textarea>
+      <p class="err" id="bkMsg"></p>
+    </div>
+  </div>
+</div></section>
+
+<div id="sw" class="over hide"><div><h2>Switch to</h2><div class="kids" id="swList"></div><div class="row" style="justify-content:center"><button class="ghost" id="swWho" style="color:#fff">Who's watching screen</button><button id="swClose">Cancel</button></div></div></div>
+<div id="over" class="over hide"><div><div class="big" id="overIcon"></div><h2 id="overTitle"></h2><p id="overText" style="font-size:18px"></p><button id="overBtn" style="margin-top:12px">OK</button></div></div>
+
+<script>
+{
+const KEY='familyVideoShelf.v1';
+const STARTER=['horror','scary','creepy','jumpscare','gore','murder','kill','killing','blood','zombie','prank','pranks','fight','fights','gun','guns','shooting','sexy','dating','kissing','drunk','drugs','vape','swearing','uncensored','18+','huggy wuggy','skibidi','momo','siren head','five nights at freddy','fnaf','poppy playtime','squid game'];
+const COLORS=['#ff4f79','#2fa6ff','#ffb627','#7a5cff','#20c997','#ff7a2f'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+  S=Object.assign({pin:null,apiKey:'',kids:[],videos:[],channels:[],usage:{},history:[]},S||{});S.blocked=Object.assign({ids:[],words:[]},S.blocked||{});S.grown=Object.assign({words:[],channels:[],hideAgeR:true,autoplay:false},S.grown||{});
+  S.ai=Object.assign({on:false,key:'',model:'claude-opus-5-5',grown:false,notes:'',cache:{}},S.ai||{});
+  if(!S.starterAdded){S.starterAdded=true;S.blocked.words=[...new Set(S.blocked.words.concat(STARTER))]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+load();
+
+async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fvs:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'plain:'+p}}
+
+/* ---------- views ---------- */
+const views=['vWho','vShelf','vPlay','vPin','vParent'];
+function show(v){views.forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0)}
+let kid=null;
+
+const avColor=k=>k.id==='parent'?'#231a3d':COLORS[Math.max(0,S.kids.findIndex(x=>x.id===k.id))%COLORS.length];
+const avTxt=k=>k.id==='parent'?'★':esc(k.name[0]||'?').toUpperCase();
+function profileTiles(){return S.kids.concat([{id:'parent',name:'Grown-ups'}]).map(k=>`<button class="kid" data-id="${k.id}"><div class="av" style="background:${avColor(k)}">${avTxt(k)}</div><span>${esc(k.name)}</span></button>`).join('')}
+function renderWho(){
+  $('kidList').innerHTML=profileTiles()+(S.kids.length?'':`<p class="small" style="max-width:30em;flex-basis:100%">No kids set up yet. A parent needs to tap Parents below, make a PIN, add each child and approve some videos.</p>`);
+  show('vWho');
+}
+const GROWN=()=>({id:'parent',name:'Grown-ups',grown:true,search:true,shorts:true,kidsOnly:false,autoplay:S.grown.autoplay});
+let gMode='lib',ytResults=[],shown=[];
+$('kidList').onclick=e=>{const b=e.target.closest('.kid');if(!b)return;if(b.dataset.id==='parent'){pinTarget='grown';askPin();return}kid=S.kids.find(k=>k.id===b.dataset.id);gMode='lib';openShelf()};
+
+/* ---------- limits ---------- */
+const used=k=>(S.usage[k.id]||{})[today()]||0;
+const leftSec=k=>k.limit>0?Math.max(0,k.limit*60-used(k)):Infinity;
+function inWindow(k){const n=new Date(),m=n.getHours()*60+n.getMinutes();const t=s=>{const[a,b]=(s||'00:00').split(':').map(Number);return a*60+b};
+  const f=t(k.from||'00:00'),u=t(k.until||'23:59');return f<=u?(m>=f&&m<u):(m>=f||m<u)}
+function blockReason(k){if(k.grown)return null;if(!inWindow(k))return{icon:'🌙',t:'Screen time is over',x:`Videos are open from ${k.from} to ${k.until}. See you then!`};
+  if(leftSec(k)<=0)return{icon:'⏰',t:"That's all for today",x:'You used all your video time. Great job! Time to play.'};return null}
+function fmtLeft(k){if(k.grown)return 'Grown-ups mode';const s=leftSec(k);if(s===Infinity)return'No time limit';const m=Math.ceil(s/60);return m+' min left today'}
+
+function overlay(o,btn,cb){$('overIcon').textContent=o.icon;$('overTitle').textContent=o.t;$('overText').textContent=o.x;$('overBtn').textContent=btn||'OK';$('over').classList.remove('hide');$('overBtn').onclick=()=>{$('over').classList.add('hide');cb&&cb()}}
+
+/* ---------- kid shelf ---------- */
+function aiKey(k){return k.grown?'grown':'age'+(k.age||5)}
+function aiUse(k){return S.ai.on&&S.ai.key&&(k.grown?S.ai.grown:true)}
+function aiPass(k,list){if(!aiUse(k))return list;const kk=aiKey(k);return list.filter(v=>(S.ai.cache[v.id]||{})[kk]===true)}
+let aiBusy=false;
+async function aiCheck(k,list){if(!aiUse(k)||aiBusy)return;const kk=aiKey(k);const todo=list.filter(v=>(S.ai.cache[v.id]||{})[kk]===undefined);if(!todo.length)return;
+  aiBusy=true;$('aiNote').classList.remove('hide');
+  try{const {default:Anthropic}=await import('https://esm.sh/@anthropic-ai/sdk@0.71.0');
+    const client=new Anthropic({apiKey:S.ai.key,dangerouslyAllowBrowser:true});
+    for(let i=0;i<todo.length;i+=4){$('aiNote').textContent='Checking '+(todo.length-i)+' new video'+(todo.length-i>1?'s':'')+' for safety...';
+      await Promise.all(todo.slice(i,i+4).map(async v=>{let ok=false;try{ok=await aiJudge(client,k,v)}catch(err){console.warn('AI check failed',err);if(err&&(err.status===401||err.status===403)){$('aiNote').textContent='AI filter key was refused. Check it in Settings.';throw err}return}
+        (S.ai.cache[v.id]=S.ai.cache[v.id]||{})[kk]=ok}));save();if(kid===k||(kid&&kid.id===k.id))drawShelf()}}
+  catch(err){}finally{aiBusy=false;if(!/refused/.test($('aiNote').textContent))$('aiNote').classList.add('hide')}}
+async function aiJudge(client,k,v){
+  const who=k.grown?'adults in a family home who do not want to see the things listed in their notes':`a ${k.age||'young'}-year-old child`;
+  const prompt=`You screen YouTube videos for a family video app. Decide whether this video is suitable for ${who}, using only the information below. Hide anything with violence, horror or scary content, sexual content, bad language, dangerous stunts or pranks kids could copy, or content aimed at older audiences${k.grown?'':', and anything not age-appropriate'}. When unsure, hide it.${S.ai.notes?`\nThe parents' own rules: ${S.ai.notes}`:''}
+Title: ${v.title}
+Channel: ${v.channel||'unknown'}
+Tags: ${(v.tags||[]).join(', ')||'none'}
+Description: ${v.desc||'none'}`;
+  const params={model:S.ai.model,max_tokens:2000,output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{suitable:{type:'boolean'},reason:{type:'string'}},required:['suitable','reason'],additionalProperties:false}}},messages:[{role:'user',content:prompt}]};
+  const r=S.ai.model.startsWith('claude-opus')?await client.beta.messages.create({...params,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'}):await client.messages.create(params);
+  if(r.stop_reason==='refusal')return false;const t=r.content.find(b=>b.type==='text');if(!t)return false;
+  try{const j=JSON.parse(t.text);return j.suitable===true}catch(e){return false}}
+function videosFor(k){const base=videosForRaw(k);aiCheck(k,base);return aiPass(k,base)}
+const kidOk=(k,v)=>!isBlocked(v)&&!v.ageR&&(k.shorts!==false||!v.short)&&(k.kidsOnly===false||v.mfk!==false);
+const allMode=()=>kid&&(kid.grown||kid.explore===true)&&gMode==='all';
+function videosForRaw(k){if(k.grown){if(gMode==='all')return ytResults.filter(grownOk);const m=new Map();S.videos.concat(...S.channels.map(c=>c.items||[])).forEach(v=>m.set(v.id,v));return [...m.values()].filter(v=>!v.ageR&&grownOk(v))}
+  if(k.explore===true&&gMode==='all')return ytResults.filter(v=>v.mfk!==undefined&&kidOk(k,v)&&(k.kidsOnly!==false?v.mfk===true:true));
+  const list=S.videos.filter(v=>!v.kids||v.kids.length===0||v.kids.includes(k.id));
+  S.channels.filter(c=>!c.kids||c.kids.length===0||c.kids.includes(k.id)).forEach(c=>(c.items||[]).forEach(v=>{if(!list.some(x=>x.id===v.id))list.push(v)}));return list.filter(v=>kidOk(k,v))}
+function grownOk(v){if(v.ageR&&S.grown.hideAgeR)return false;if(v.channelId&&S.grown.channels.some(c=>c.id===v.channelId))return false;
+  const t=' '+(v.title+' '+(v.channel||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';return !S.grown.words.some(w=>{const x=w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();return x&&t.includes(' '+x+' ')})}
+function isBlocked(v){if(S.blocked.ids.includes(v.id))return true;const t=' '+(v.title+' '+(v.channel||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';
+  return S.blocked.words.some(w=>{const x=w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();return x&&t.includes(' '+x+' ')})}
+/* variety: fresh order each time the shelf opens, newest channel uploads mixed in */
+let order={};function reshuffle(){order={};}
+const rank=v=>{if(order[v.id]===undefined)order[v.id]=Math.random();return order[v.id]};
+let lastAutoRefresh=0;
+async function autoRefresh(){if(!S.apiKey||Date.now()-lastAutoRefresh<3*3600e3)return;lastAutoRefresh=Date.now();
+  for(const c of S.channels){if(Date.now()-(c.fetched||0)>6*3600e3){await refreshChannel(c,true)}}if(kid&&!$('vShelf').classList.contains('hide'))drawShelf()}
+const EXPLORE_TOPICS=['animals for kids','science for kids','dinosaurs for kids','space for kids','drawing for kids','kids songs','lego building','nature documentary for kids','how it is made for kids','kids yoga','ocean animals','trains for kids','cooking for kids','magic tricks for kids','storytime read aloud'];
+function openShelf(){const b=blockReason(kid);if(b){overlay(b,'OK',renderWho);return}
+  const two=kid.grown||kid.explore===true;if(!two)gMode='lib';reshuffle();
+  $('shelfTitle').textContent=kid.grown?'Grown-ups':kid.name+"'s videos";$('timeLeft').textContent=fmtLeft(kid);
+  const canSearch=kid.search!==false||allMode();$('search').classList.toggle('hide',!canSearch);if(!canSearch)$('search').value='';
+  $('gMode').classList.toggle('hide',!two);setMe();
+  const lb=$('gMode').querySelectorAll('button');lb[0].textContent=kid.grown?'Family library':'My videos';lb[1].textContent=kid.grown?'All of YouTube':'Explore';
+  lb.forEach(x=>x.classList.toggle('on',x.dataset.m===gMode));$('timeLeft').classList.toggle('hide',!!kid.grown);$('timeLeft2').classList.toggle('hide',!!kid.grown);
+  $('search').placeholder=allMode()?(kid.grown?'Search all of YouTube, then press Enter':'Search for something new, then press Enter'):'Search my videos';
+  $('gNote').classList.toggle('hide',!allMode());$('gNote').textContent=!S.apiKey?'Searching YouTube needs the API key from Settings.':kid.grown?'Results skip anything on your grown-ups block list.':'Explore only shows videos that pass your filters.';
+  drawShelf();show('vShelf');autoRefresh();
+  if(allMode()&&!kid.grown&&!ytResults.length&&S.apiKey)ytSearch(EXPLORE_TOPICS[Math.floor(Math.random()*EXPLORE_TOPICS.length)])}
+function drawShelf(){const all=videosFor(kid).slice().sort((a,b)=>rank(a)-rank(b)),q=$('search').value.trim().toLowerCase();
+  const vs=shown=(q&&!allMode())?all.filter(v=>v.title.toLowerCase().includes(q)):all;
+  const waiting=allMode()?'<div class="empty" style="grid-column:1/-1"><h2>Search for something</h2><p>Type a word and press Enter.</p></div>':'<div class="empty" style="grid-column:1/-1"><h2>No videos yet</h2><p>Ask a grown-up to add some.</p></div>';
+  $('shelf').innerHTML=q&&!vs.length&&!allMode()?`<div class="empty" style="grid-column:1/-1"><h2>No videos match</h2><p>Try another word.</p></div>`:vs.length?vs.map(v=>`<button class="tile" data-id="${esc(v.id)}"><img loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg"><b>${esc(v.title)}</b></button>`).join(''):waiting}
+$('search').oninput=()=>{if(!allMode())drawShelf()};
+async function ytSearch(q){const k=kid;$('gNote').textContent='Searching...';
+  try{const j=await yt('search',{part:'snippet',type:'video',maxResults:k.grown?25:50,videoEmbeddable:'true',safeSearch:k.grown?(S.grown.hideAgeR?'moderate':'none'):'strict',q});
+    let res=j.items.map(i=>({id:i.id.videoId,title:i.snippet.title.replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"'),channel:i.snippet.channelTitle,channelId:i.snippet.channelId}));
+    if(!k.grown||S.grown.hideAgeR||(S.ai.on&&S.ai.grown)){try{const inf=await videoInfo(res.map(v=>v.id));res.forEach(v=>{const x=inf[v.id];if(x){v.ageR=x.ageR;v.desc=x.desc;v.tags=x.tags;v.mfk=x.mfk;v.short=x.short}})}catch(err){}}
+    if(kid!==k)return;ytResults=res;reshuffle();
+    const n=res.length-videosForRaw(k).length;$('gNote').textContent=n>0?n+' result'+(n>1?'s were':' was')+' hidden by your filters.':(k.grown?'Results skip anything on your grown-ups block list.':'Explore only shows videos that pass your filters.')}
+  catch(err){$('gNote').textContent='Search failed: '+err.message}drawShelf()}
+$('search').onkeydown=e=>{if(e.key!=='Enter'||!allMode())return;const q=$('search').value.trim();if(!q||!S.apiKey)return;ytSearch(q)};
+$('gMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;gMode=b.dataset.m;$('search').value='';ytResults=[];openShelf()};
+$('shelf').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const v=shown.find(x=>x.id===b.dataset.id);if(v)play(v)};
+function setMe(){const h=`<i style="background:${avColor(kid)}">${avTxt(kid)}</i>${esc(kid.name)} ▾`;$('switchKid').innerHTML=h;$('switchKid2').innerHTML=h}
+function openSw(){try{player&&player.pauseVideo()}catch(e){}$('swList').innerHTML=profileTiles();$('sw').classList.remove('hide')}
+$('switchKid').onclick=openSw;$('switchKid2').onclick=openSw;
+$('swClose').onclick=()=>$('sw').classList.add('hide');
+$('swWho').onclick=()=>{$('sw').classList.add('hide');clearInterval(apTimer);stopPlayer();save();kid=null;ytResults=[];renderWho()};
+$('swList').onclick=e=>{const b=e.target.closest('.kid');if(!b)return;$('sw').classList.add('hide');clearInterval(apTimer);stopPlayer();save();ytResults=[];$('search').value='';
+  if(b.dataset.id==='parent'){if(kid&&kid.grown){openShelf();return}kid=null;pinTarget='grown';askPin();return}
+  kid=S.kids.find(k=>k.id===b.dataset.id);gMode='lib';openShelf()};
+
+/* ---------- player ---------- */
+let player=null,apiReady=false,pending=null,tick=null,cur=null,histEntry=null;
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(pending){const p=pending;pending=null;makePlayer(p)}};
+function loadApi(){if(document.getElementById('ytapi'))return;const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
+function makePlayer(v){
+  if(player){player.loadVideoById(v.id);return}
+  player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:v.id,
+    playerVars:{autoplay:1,rel:0,modestbranding:1,playsinline:1,iv_load_policy:3,origin:location.origin},
+    events:{onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)ended()}}})}
+function play(v){const b=blockReason(kid);if(b){overlay(b,'OK',renderWho);return}
+  cur=v;$('playTitle').textContent=v.title;$('playChan').textContent=v.channel||'';$('hideChan').classList.toggle('hide',!(kid.grown&&v.channelId));$('timeLeft2').textContent=fmtLeft(kid);show('vPlay');
+  histEntry={kid:kid.id,vid:v.id,title:v.title,at:Date.now(),sec:0};S.history.unshift(histEntry);S.history=S.history.slice(0,500);save();
+  if(apiReady)makePlayer(v);else{pending=v;loadApi()}
+  clearInterval(tick);tick=setInterval(onTick,1000)}
+function onTick(){if(!player||!player.getPlayerState||player.getPlayerState()!==1)return;
+  const u=S.usage[kid.id]=S.usage[kid.id]||{};u[today()]=(u[today()]||0)+1;if(histEntry)histEntry.sec++;
+  if(used(kid)%5===0)save();$('timeLeft2').textContent=fmtLeft(kid);
+  const b=blockReason(kid);if(b){stopPlayer();save();overlay(b,'OK',renderWho)}}
+function stopPlayer(){clearInterval(tick);try{player&&player.stopVideo()}catch(e){}}
+let apTimer=null;
+function ended(){stopPlayer();save();
+  const list=shown.length?shown:videosFor(kid),i=list.findIndex(v=>v.id===cur.id),next=list.length>1?list[(i+1)%list.length]:null;
+  if(kid.autoplay===true&&next&&!blockReason(kid)){let n=5;
+    const o=()=>({icon:'▶',t:'Up next: '+next.title,x:'Starting in '+n+' seconds.'});
+    overlay(o(),'Stop',()=>{clearInterval(apTimer);openShelf()});
+    apTimer=setInterval(()=>{n--;if(n<=0){clearInterval(apTimer);$('over').classList.add('hide');play(next)}else $('overText').textContent=o().x},1000);return}
+  overlay({icon:'⭐',t:'All done!',x:'Pick another video, or go play.'},'Back to my videos',openShelf)}
+$('hideChan').onclick=()=>{if(!cur.channelId)return;if(!S.grown.channels.some(c=>c.id===cur.channelId))S.grown.channels.push({id:cur.channelId,title:cur.channel||cur.channelId});clearInterval(apTimer);stopPlayer();save();openShelf()};
+$('backShelf').onclick=()=>{clearInterval(apTimer);stopPlayer();save();openShelf()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{player&&player.pauseVideo()}catch(e){}save();
+  if(!$('vParent').classList.contains('hide')||!$('vPin').classList.contains('hide')||(kid&&kid.grown)){clearInterval(apTimer);stopPlayer();$('sw').classList.add('hide');$('over').classList.add('hide');kid=null;ytResults=[];renderWho()}}});
+
+/* ---------- PIN ---------- */
+let pinMode='check',pinTarget='dash';
+function askPin(){pinMode=S.pin?'check':'set';$('pinTitle').textContent=S.pin?'Parents only':'Create a parent PIN';
+  $('pinHint').textContent=S.pin?'Enter your PIN.':'Choose 4 to 8 digits. Kids should not know it.';$('pinIn').value='';$('pinErr').textContent='';show('vPin');$('pinIn').focus()}
+$('toParent').onclick=()=>{pinTarget='dash';askPin()};$('pinCancel').onclick=renderWho;
+let fails=0,lockedUntil=0;
+$('pinForm').onsubmit=async e=>{e.preventDefault();const p=$('pinIn').value.trim();
+  if(Date.now()<lockedUntil){$('pinErr').textContent='Too many tries. Wait a minute.';return}
+  if(!/^\d{4,8}$/.test(p)){$('pinErr').textContent='Use 4 to 8 digits.';return}
+  const go=()=>{if(pinTarget==='grown'){kid=GROWN();gMode='lib';openShelf()}else openParent()};
+  if(pinMode==='set'){S.pin=await hash(p);save();go();return}
+  if(await hash(p)===S.pin){fails=0;go()}else{fails++;$('pinIn').value='';$('pinErr').textContent='That is not the PIN.';if(fails>=3){lockedUntil=Date.now()+60000;fails=0}}};
+
+/* ---------- parent ---------- */
+function openParent(){renderParent();show('vParent')}
+$('lock').onclick=renderWho;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('[data-p]').forEach(p=>p.classList.toggle('hide',p.dataset.p!==b.dataset.t));renderParent()};
+const chips=(sel,type,id)=>S.kids.length?`<div class="chips">${S.kids.map(k=>`<button class="chip ${(!sel||!sel.length||sel.includes(k.id))?'on':''}" data-type="${type}" data-id="${esc(id)}" data-kid="${k.id}">${esc(k.name)}</button>`).join('')}</div>`:'';
+function renderParent(){
+  $('vidList').innerHTML=S.videos.length?S.videos.map(v=>`<div class="item"><img alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg"><div><b>${esc(v.title)}</b>${v.short?' <span class="chip" style="display:inline-flex;align-items:center;min-height:24px">Short</span>':''}${v.mfk===false?' <span class="chip" style="display:inline-flex;align-items:center;min-height:24px">Not made for kids</span>':''}${chips(v.kids,'v',v.id)}</div><div class="act row"><button class="ghost" data-del="${esc(v.id)}">Remove</button><button class="warn" data-block="${esc(v.id)}">Block</button></div></div>`).join(''):'<p class="small">No videos yet. Add one above.</p>';
+  $('chanNote').textContent=S.apiKey?'Adds the channel\'s 50 newest videos. New uploads appear when you press Refresh.':'Needs a free YouTube API key. Add one under Settings first.';
+  $('chanList').innerHTML=S.channels.map(c=>`<div class="item"><div class="small">${(c.items||[]).length} videos${(c.items||[]).some(v=>v.short)?`<br>${c.items.filter(v=>v.short).length} Shorts`:''}</div><div><b>${esc(c.title)}</b>${chips(c.kids,'c',c.id)}</div><div class="act row"><button class="ghost" data-ref="${esc(c.id)}">Refresh</button><button class="ghost" data-delc="${esc(c.id)}">Remove</button></div></div>`).join('');
+  $('kidEdit').innerHTML=S.kids.map(k=>`<div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(k.name)}</h2><button class="warn" data-delk="${k.id}">Remove</button></div>
+    <div class="cols"><div><label>Daily limit (minutes, 0 = none)</label><input type="number" min="0" max="600" value="${k.limit||0}" data-k="${k.id}" data-f="limit"></div>
+    <div><label>Age</label><input type="number" min="1" max="17" value="${k.age||''}" placeholder="Age" data-k="${k.id}" data-f="age"></div>
+    <div><label>Videos allowed from</label><input type="time" value="${esc(k.from)}" data-k="${k.id}" data-f="from"></div>
+    <div><label>Bedtime (videos stop at)</label><input type="time" value="${esc(k.until)}" data-k="${k.id}" data-f="until"></div></div>
+    <div class="row" style="margin-top:12px;gap:24px"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:24px;min-height:24px" ${k.search!==false?'checked':''} data-k="${k.id}" data-f="search"> Search my videos${k.age&&k.age<=6?' <span class="small">(off by default for ages 6 and under)</span>':''}</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:24px;min-height:24px" ${k.autoplay===true?'checked':''} data-k="${k.id}" data-f="autoplay"> Autoplay next approved video</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:24px;min-height:24px" ${k.shorts!==false?'checked':''} data-k="${k.id}" data-f="shorts"> Allow Shorts</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:24px;min-height:24px" ${k.kidsOnly!==false?'checked':''} data-k="${k.id}" data-f="kidsOnly"> Only videos YouTube marks "made for kids"</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:24px;min-height:24px" ${k.explore===true?'checked':''} data-k="${k.id}" data-f="explore"> Explore: search all of YouTube, filtered</label></div>
+    <p class="small">Watched today: ${Math.round(used(k)/60)} min. <button class="chip" data-reset="${k.id}">Reset today's time</button></p></div>`).join('')||'<p class="small">No kids yet.</p>';
+  const name=id=>id==='parent'?'Grown-ups':(S.kids.find(k=>k.id===id)||{}).name||'Removed';
+  $('histOut').innerHTML=S.history.length?`<table><thead><tr><th>When</th><th>Child</th><th>Video</th><th>Watched</th></tr></thead><tbody>${S.history.slice(0,200).map(h=>`<tr><td style="white-space:nowrap">${esc(new Date(h.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${esc(name(h.kid))}</td><td>${esc(h.title)}</td><td style="white-space:nowrap">${Math.floor(h.sec/60)}m ${h.sec%60}s</td></tr>`).join('')}</tbody></table>`:'<p class="small">Nothing watched yet.</p>';
+  $('keyIn').value=S.apiKey||'';$('aiOn').checked=S.ai.on;$('aiGrown').checked=S.ai.grown;$('aiKeyIn').value=S.ai.key;$('aiModel').value=S.ai.model;$('aiNotes').value=S.ai.notes;$('gAgeR').checked=S.grown.hideAgeR;$('gAuto').checked=S.grown.autoplay;
+  $('gWords').innerHTML=S.grown.words.map((w,i)=>`<button class="chip on" style="background:var(--berry);border-color:var(--berry)" data-gword="${i}">${esc(w)} ✕</button>`).join('')||'<span class="small">None yet.</span>';
+  $('gChans').innerHTML=S.grown.channels.map((c,i)=>`<button class="chip on" style="background:var(--berry);border-color:var(--berry)" data-gchan="${i}">${esc(c.title)} ✕</button>`).join('')||'<span class="small">None yet.</span>';
+  $('blockWords').innerHTML=S.blocked.words.map((w,i)=>`<button class="chip on" style="background:var(--berry);border-color:var(--berry)" data-unword="${i}">${esc(w)} ✕</button>`).join('');
+  $('blockIds').innerHTML=S.blocked.ids.length?`${S.blocked.ids.length} video${S.blocked.ids.length>1?'s':''} blocked. <button class="chip" data-unids="1">Unblock all videos</button>`:'';
+}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#vParent'))return;let d=t.dataset;
+  if(d.del){S.videos=S.videos.filter(v=>v.id!==d.del)}
+  else if(d.delc){S.channels=S.channels.filter(c=>c.id!==d.delc)}
+  else if(d.delk){const k=S.kids.find(x=>x.id===d.delk);if(t.textContent!=='Tap again to remove'){t.textContent='Tap again to remove';return}S.kids=S.kids.filter(x=>x!==k)}
+  else if(d.block){const v=S.videos.find(x=>x.id===d.block);S.videos=S.videos.filter(x=>x.id!==d.block);if(!S.blocked.ids.includes(d.block))S.blocked.ids.push(d.block);
+    const stop=new Set('the and for with from this that your you are kids kid video videos song songs full episode episodes official part new best compilation minutes hour'.split(' '));
+    const words=v?[...new Set(v.title.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu,' ').split(/\s+/).filter(w=>w.length>3&&!stop.has(w)&&!/^\d+$/.test(w)))].slice(0,6):[];
+    save();renderParent();$('blockIn').value=words.join(', ');$('blockMsg').textContent='Blocked. To also hide similar videos, keep the words below that describe what you don\'t want, delete the rest, then press Block topics.';$('blockPanel').scrollIntoView({behavior:'smooth'});return}
+  else if(d.gword){S.grown.words.splice(+d.gword,1)}
+  else if(d.gchan){S.grown.channels.splice(+d.gchan,1)}
+  else if(d.unword){S.blocked.words.splice(+d.unword,1)}
+  else if(d.unids){S.blocked.ids=[]}
+  else if(d.reset){if(S.usage[d.reset])delete S.usage[d.reset][today()]}
+  else if(d.ref){refreshChannel(S.channels.find(c=>c.id===d.ref));return}
+  else if(d.kid&&d.type){const o=(d.type==='v'?S.videos:S.channels).find(x=>x.id===d.id);if(!o)return;
+    let sel=(o.kids&&o.kids.length)?o.kids.slice():S.kids.map(k=>k.id);sel=sel.includes(d.kid)?sel.filter(x=>x!==d.kid):sel.concat(d.kid);
+    if(!sel.length){return}o.kids=sel.length===S.kids.length?[]:sel}
+  else return;save();renderParent()});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d.k)return;const k=S.kids.find(x=>x.id===d.k);if(!k)return;
+  k[d.f]=e.target.type==='checkbox'?e.target.checked:(d.f==='limit'||d.f==='age')?Math.max(0,parseInt(e.target.value)||0):e.target.value;
+  if(d.f==='age'&&k.age&&k.age<=6){k.search=false;k.kidsOnly=true}save();renderParent()});
+
+$('addKid').onsubmit=e=>{e.preventDefault();const n=$('kidName').value.trim();if(!n)return;S.kids.push({id:uid(),name:n,limit:60,from:'07:00',until:'19:30',search:true,autoplay:false,shorts:true,kidsOnly:true,explore:false});$('kidName').value='';save();renderParent()};
+
+function parseId(u){u=u.trim();if(/^[\w-]{11}$/.test(u))return u;
+  const m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null}
+async function titleFor(id){const url='https://www.youtube.com/watch?v='+id;
+  for(const ep of['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){try{const r=await fetch(ep+encodeURIComponent(url));if(r.ok){const j=await r.json();if(j.title)return j.title}}catch(e){}}
+  return null}
+$('addVid').onsubmit=async e=>{e.preventDefault();$('vidErr').textContent='';const raw=$('vidUrl').value,id=parseId(raw);
+  if(!id){$('vidErr').textContent='That does not look like a YouTube video link.';return}
+  if(S.videos.some(v=>v.id===id)){$('vidErr').textContent='Already added.';return}
+  if(S.blocked.ids.includes(id))S.blocked.ids=S.blocked.ids.filter(x=>x!==id);
+  $('vidErr').textContent='Adding...';const t=await titleFor(id);
+  let short=/\/shorts\//.test(raw),info={};if(S.apiKey){try{info=(await videoInfo([id]))[id]||{}}catch(err){}}
+  if(info.ageR){$('vidErr').textContent='YouTube marks this video as age-restricted, so it can\'t be added.';return}
+  short=short||!!info.short;
+  S.videos.unshift({id,title:t||'YouTube video '+id,kids:[],short,mfk:info.mfk,desc:info.desc,tags:info.tags,channel:info.channel});$('vidUrl').value='';
+  $('vidErr').textContent=(t?'':'Added, but the title could not be loaded. ')+(short?'This is a Short. Kids with "Allow Shorts" turned off won\'t see it.':'');save();renderParent()};
+const secs=d=>{const m=(d||'').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?((+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)):0};
+async function videoInfo(ids){const out={};for(let i=0;i<ids.length;i+=50){const j=await yt('videos',{part:'snippet,contentDetails,status',id:ids.slice(i,i+50).join(',')});
+  (j.items||[]).forEach(v=>{const n=secs(v.contentDetails.duration);out[v.id]={short:n>0&&n<=180,mfk:!!(v.status&&v.status.madeForKids),ageR:(v.contentDetails.contentRating||{}).ytRating==='ytAgeRestricted',desc:((v.snippet||{}).description||'').slice(0,600),tags:((v.snippet||{}).tags||[]).slice(0,15),channel:(v.snippet||{}).channelTitle}})}return out}
+
+async function yt(path,params){const q=new URLSearchParams(Object.assign({key:S.apiKey},params));const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+q);const j=await r.json();if(j.error)throw new Error(j.error.message);return j}
+async function refreshChannel(c,quiet){if(!c)return;try{const j=await yt('playlistItems',{part:'snippet',maxResults:50,playlistId:c.uploads});
+  c.items=j.items.filter(i=>i.snippet.resourceId&&i.snippet.title!=='Private video'&&i.snippet.title!=='Deleted video').map(i=>({id:i.snippet.resourceId.videoId,title:i.snippet.title}));
+  try{const inf=await videoInfo(c.items.map(v=>v.id));c.items=c.items.filter(v=>!(inf[v.id]&&inf[v.id].ageR));c.items.forEach(v=>{const x=inf[v.id];if(x){v.short=x.short;v.mfk=x.mfk;v.desc=x.desc;v.tags=x.tags;v.channel=x.channel||c.title}})}catch(err){}
+  c.fetched=Date.now();save();if(!quiet)renderParent()}catch(err){if(!quiet)$('chanErr').textContent='Could not load: '+err.message}}
+$('addChan').onsubmit=async e=>{e.preventDefault();$('chanErr').textContent='';if(!S.apiKey){$('chanErr').textContent='Add an API key in Settings first.';return}
+  let h=$('chanIn').value.trim();const m=h.match(/youtube\.com\/(@[\w.-]+|channel\/(UC[\w-]+))/);if(m)h=m[2]||m[1];
+  try{const j=await yt('channels',Object.assign({part:'snippet,contentDetails'},/^UC[\w-]{20,}$/.test(h)?{id:h}:{forHandle:h.startsWith('@')?h:'@'+h}));
+    if(!j.items||!j.items.length)throw new Error('channel not found');const it=j.items[0];
+    if(S.channels.some(c=>c.id===it.id)){$('chanErr').textContent='Already added.';return}
+    const c={id:it.id,title:it.snippet.title,uploads:it.contentDetails.relatedPlaylists.uploads,kids:[],items:[]};S.channels.push(c);$('chanIn').value='';await refreshChannel(c)}catch(err){$('chanErr').textContent='Could not add: '+err.message}};
+
+$('blockForm').onsubmit=e=>{e.preventDefault();const ws=$('blockIn').value.split(',').map(w=>w.trim()).filter(Boolean);
+  ws.forEach(w=>{if(!S.blocked.words.some(x=>x.toLowerCase()===w.toLowerCase()))S.blocked.words.push(w)});$('blockIn').value='';save();renderParent();
+  $('blockMsg').textContent=ws.length?'Videos matching those words are now hidden.':''};
+$('gAgeR').onchange=e=>{S.grown.hideAgeR=e.target.checked;save()};$('gAuto').onchange=e=>{S.grown.autoplay=e.target.checked;save()};
+$('gWordForm').onsubmit=e=>{e.preventDefault();$('gWordIn').value.split(',').map(w=>w.trim()).filter(Boolean).forEach(w=>{if(!S.grown.words.some(x=>x.toLowerCase()===w.toLowerCase()))S.grown.words.push(w)});$('gWordIn').value='';save();renderParent()};
+$('aiSave').onclick=()=>{const notes=$('aiNotes').value.trim();if(notes!==S.ai.notes||$('aiModel').value!==S.ai.model)S.ai.cache={};
+  Object.assign(S.ai,{on:$('aiOn').checked,grown:$('aiGrown').checked,key:$('aiKeyIn').value.trim(),model:$('aiModel').value,notes});save();
+  $('aiMsg').textContent=S.ai.on&&!S.ai.key?'Add your Anthropic API key to use the filter.':'Saved.'};
+$('aiClear').onclick=()=>{S.ai.cache={};save();$('aiMsg').textContent='Every video will be checked again next time it shows.'};
+$('keyForm').onsubmit=e=>{e.preventDefault();S.apiKey=$('keyIn').value.trim();save();renderParent()};
+$('newPin').onsubmit=async e=>{e.preventDefault();const p=$('newPinIn').value.trim();if(!/^\d{4,8}$/.test(p)){$('newPinMsg').textContent='Use 4 to 8 digits.';return}S.pin=await hash(p);save();$('newPinIn').value='';$('newPinMsg').textContent='PIN changed.'};
+$('clearHist').onclick=()=>{S.history=[];save();renderParent()};
+$('copyBk').onclick=async()=>{const t=JSON.stringify(Object.assign({},S,{apiKey:'',ai:Object.assign({},S.ai,{key:''})}));$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bkMsg').textContent='Copied.'}catch(e){$('bkMsg').textContent='Select the text below and copy it.'}};
+$('loadBk').onclick=()=>{try{const j=JSON.parse($('bk').value);if(!Array.isArray(j.kids))throw 0;const keep={apiKey:S.apiKey,aiKey:S.ai.key};S=Object.assign({pin:S.pin,apiKey:'',kids:[],videos:[],channels:[],usage:{},history:[]},j);if(!S.apiKey)S.apiKey=keep.apiKey;S.ai=Object.assign({on:false,key:'',model:'claude-opus-5-5',grown:false,notes:'',cache:{}},S.ai||{});if(!S.ai.key)S.ai.key=keep.aiKey;S.grown=Object.assign({words:[],channels:[],hideAgeR:true,autoplay:false},S.grown||{});S.blocked=Object.assign({ids:[],words:[]},S.blocked||{});save();$('bkMsg').textContent='Restored.';renderParent()}catch(e){$('bkMsg').textContent='That backup text is not valid.'}};
+
+renderWho();
+}
+</script>
+</body>
+</html>
